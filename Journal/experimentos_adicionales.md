@@ -27,7 +27,14 @@ Dos consecuencias:
   por debajo del salto por descarga (−0.45 N en el índice).
 - **La calibración estática es el hueco más barato y más grave.** Mientras no
   exista, todas las fuerzas del artículo están en las unidades internas de la
-  mano y ningún newton es trazable.
+  mano y ningún newton es trazable. **Actualización 24-11:** además es ahora la
+  única que puede medir un sesgo concreto. `Caracterizacion/exp5` encontró que el
+  cero de fuerza **depende de la pose**: con la mano vacía, flexionar el pulgar
+  hasta su rango de trabajo añade **+70 a +100 g** que no son contacto, y la tara
+  con la mano abierta no los quita. Las afirmaciones del artículo son diferencias
+  a pose casi fija y se salvan; los **niveles absolutos** no. Si ese término se
+  sumara bajo carga, `F* = 250 g` serían ~150–180 g reales. Sólo los pesos de
+  1.23 y 3.92 N deciden si se suma. Deja de ser aplazable al final.
 
 ### La ablación es el añadido más fuerte
 
