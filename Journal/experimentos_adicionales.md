@@ -129,9 +129,63 @@ prefiere (a), porque el punto único ya publicado (32 u → +75 / +8 g) se midi�
 esa geometría y las tres amplitudes sólo son comparables con él si el
 acoplamiento coincide.
 
+### Caracterización del montaje · 24-11-2026
+
+Tras reasentar `block1` apoyado en las cuatro falanges —verificado en vivo, las
+cuatro cambian entre −28 y −58 g al colocarlo— se caracterizó el montaje con
+`Control/sondeo_acoplamiento.py`. Tres hallazgos, en orden de importancia.
+
+**1. Abrir la mano reasienta el bloque, y eso es lo que rompía la repetibilidad.**
+
+| | pasada 1 | pasada 2 | pasada 3 | dispersión |
+|---|---|---|---|---|
+| Abriendo la mano entre pasadas | 3.48 g/u | 1.07 | — | **105 %** |
+| Retrayendo **sólo el pulgar** | 0.70 | 0.65 | 0.65 | **7 %** |
+
+Con el soporte sosteniendo el bloque sin soltarlo, el punto de trabajo cae en
+`ANGLE` 208 las tres veces y el contacto en 454–460. El 3.48 de la primera tanda
+no era una propiedad del montaje: fue un reasentamiento afortunado.
+
+> **Consecuencia de protocolo, y no sólo para el sondeo.** La tanda real de 48
+> trials tara entre trials, y la tara exige el dedo descargado. Si eso se hace
+> abriendo la mano entera, **cada trial arranca con un acoplamiento distinto** y
+> la curva perturbación→residual mide el reasentamiento, no el control. El
+> protocolo tiene que retraer **sólo el pulgar** y dejar el soporte sosteniendo
+> el bloque durante toda la sesión. Falta aplicarlo a `Control/lazo.py`.
+
+**2. El anular pierde contacto durante la perturbación.** Caídas bruscas
+repetidas de −58 a −69 g, y es el dedo con la precarga anómala de 331 g que
+documenta `Caracterizacion/exp5`. Sacándolo del conjunto que perturba —sigue
+sosteniendo, quieto— las caídas desaparecen (−2 a −8 g) y el acoplamiento en el
+escalón de 90 u sube a **1.58–1.96 g/u**, en torno al 1.75 del montaje original.
+
+**3. Lo que sigue bloqueando: stick-slip.** La curva no es suave. Hay un **salto
+discreto a una amplitud impredecible** —entre 16 y 24 u en una pasada, entre 32 y
+40 en otra, ausente en la tercera—. Antes del salto el acoplamiento es ~0.5 g/u;
+después, ~1.7. El bloque se agarra por fricción estática hasta que la fuerza
+vence el umbral, y el umbral varía.
+
+Eso deja el tramo medio inservible, que es justo donde viven dos de las tres
+amplitudes: a **24 u** las tres pasadas dan **+12, +12 y +52 g**. El escalón
+grande sí repite (±14 %), pero una curva de tres puntos necesita los tres.
+
+La vía que queda por probar es **pre-cargar el soporte** (arrancar en 880 en vez
+de 950) para empezar ya en el régimen firme, por encima del umbral de fricción,
+y perturbar desde ahí.
+
+### Dos defectos propios, corregidos
+
+- **El criterio de repetibilidad sólo miraba el escalón mayor.** Daba 14 % «OK»
+  mientras el escalón de 24 u variaba 4× entre pasadas. Ahora recorre todas las
+  amplitudes y reporta la peor.
+- **El criterio de reparto estaba mal referido** (ver `exp5`) y **los umbrales de
+  meseta y de transmisión son supuestos míos, no medidas del montaje bueno**: del
+  montaje original sólo se midieron 1.75 g/u y los 250 g en `ANGLE` ≈ 394, nunca
+  el onset de contacto ni el reparto. No deben leerse como veredicto.
+
 ### Resultados
 
-*Pendiente: la tanda espera a que el acoplamiento quede restaurado.*
+*Pendiente: la tanda espera a que la curva repita en el tramo medio.*
 
 ---
 

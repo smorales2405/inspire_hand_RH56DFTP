@@ -82,11 +82,23 @@ def main(argv=None):
                    help='counts maximos del contacto a la consigna')
     p.add_argument('--max-dispersion', type=float, default=0.20,
                    help='discrepancia relativa maxima entre pasadas')
+    p.add_argument('--sin-abrir', action='store_true',
+                   help='entre pasadas NO abre la mano: el soporte sigue a 950 y solo '
+                        'se retrae el pulgar. Aisla si el bloque se reasienta al abrir')
+    p.add_argument('--dofs-pert', default='0,1,2,3',
+                   help='que dedos FLEXIONAN como perturbacion. Los demas del soporte '
+                        'siguen sosteniendo el bloque, quietos. El anular (1) tiene una '
+                        'precarga anomala (exp5) y pierde contacto a mitad de curva')
+    p.add_argument('--abrir-todo', action='store_true',
+                   help='abre la mano ENTERA entre pasadas. Por defecto solo se retrae '
+                        'el pulgar, porque al abrir el soporte el bloque se reasienta '
+                        'y el acoplamiento cambia 3x entre pasadas (medido 24-11)')
     p.add_argument('--asistir', action='store_true',
                    help='no mide nada: deja el soporte quieto y imprime las cuatro '
                         'cargas en vivo para colocar el bloque a mano')
     a = p.parse_args(argv)
     pasos = [int(x) for x in a.pasos.split(',')]
+    pert = [int(x) for x in a.dofs_pert.split(',')]
 
     h = HandModbus.open_tcp(a.ip, a.port, a.device_id, 1.0)
 
@@ -151,7 +163,13 @@ def main(argv=None):
 
         for k in range(1, a.repite + 1):
             print(f"\n{'=' * 64}\n  PASADA {k}/{a.repite}")
-            if k > 1:
+            if k > 1 and a.sin_abrir:
+                # Solo el pulgar se retira; el soporte nunca suelta el bloque,
+                # asi que el bloque no puede reasentarse entre pasadas.
+                h.write_block(SPEED_SET, [300] * NDOF)
+                h.write_block(ANGLE_SET, vec({PULGAR: 1000, ROT: a.rot}))
+                time.sleep(3.0)
+            elif k > 1:
                 abre()
                 time.sleep(3.0)
             h.write_block(SPEED_SET, [60] * NDOF)
@@ -201,7 +219,7 @@ def main(argv=None):
                   f"{'dPOS':>6}   cambio del soporte (Men Anu Med Ind)")
             curva, dsop = {}, {}
             for u in pasos:
-                h.write_block(ANGLE_SET, vec({d: a.soporte - u for d in SOPORTE}))
+                h.write_block(ANGLE_SET, vec({d: a.soporte - u for d in pert}))
                 time.sleep(1.6)
                 fu, posu = medias()
                 netu = fu[PULGAR] - cero[PULGAR]
@@ -260,12 +278,22 @@ def main(argv=None):
           f"   {'OK' if c3 else 'FALLA'}"
           + ("   [" + ', '.join(f"{g:.2f}" for g in gu) + "]" if len(gu) > 1 else ""))
 
-    if len(gu) > 1:
-        disp = (max(gu) - min(gu)) / max(abs(statistics.mean(gu)), 1e-9)
-        c4 = disp <= a.max_dispersion
+    if len(pasadas) > 1:
+        # Sobre CADA amplitud, no solo la mayor: la version anterior daba 14 %
+        # OK mientras el escalon de 24 u variaba 4x entre pasadas.
+        peor_u, peor_d = None, 0.0
+        for u in pasos:
+            vs = [p['curva'][u] for p in pasadas if u in p['curva']]
+            if len(vs) < 2 or max(abs(v) for v in vs) < 10:
+                continue            # por debajo de 10 g la relativa no dice nada
+            d = (max(vs) - min(vs)) / max(abs(statistics.mean(vs)), 1e-9)
+            if d > peor_d:
+                peor_u, peor_d = u, d
+        c4 = peor_d <= a.max_dispersion
         ok.append(c4)
-        print(f"  4. repetible    {100 * disp:>5.0f} %   (limite "
-              f"{100 * a.max_dispersion:.0f} %)   {'OK' if c4 else 'FALLA'}")
+        print(f"  4. repetible    {100 * peor_d:>5.0f} %   (limite "
+              f"{100 * a.max_dispersion:.0f} %)   {'OK' if c4 else 'FALLA'}"
+              f"   peor en {peor_u} u")
 
     print(f"\n  >> MONTAJE {'ACEPTADO' if all(ok) else 'RECHAZADO'}")
     return 0 if all(ok) else 2
