@@ -32,6 +32,8 @@ CAR = REPO / "Caracterizacion"
 CTRL = REPO / "Control"
 EXP2 = CAR / "exp2"
 EXP3 = CAR / "exp3" / "data"
+EXP4 = CAR / "exp4" / "data"
+EXP5 = CAR / "exp5" / "data"
 sys.path.insert(0, str(EXP2))
 sys.path.insert(0, str(CTRL))
 import exp2_analyze as e2  # noqa: E402
@@ -234,6 +236,97 @@ def temporizacion():
         dur += tt[-1] - tt[0]
     out["control"] = dict(f_control_hz=disp / dur, frac_por_plazo=plazo / disp)
     RES["temporizacion"] = out
+
+
+# ── 7.1 rejilla de publicación en los seis actuadores (Exp 4) ─────────────
+# mov_dof4_161733 queda fuera: leía CURRENT una de cada 8 iteraciones (~39 Hz,
+# 1.2× la rejilla) y su intervalo no es medible; 161832 es la repetición a 1.
+E4_MOV = {0: "e4_mov_dof0_20261027_162900.csv", 1: "e4_mov_dof1_20261027_162900.csv",
+          2: "e4_mov_dof2_20261027_162900.csv", 3: "e4_mov_dof3_20261027_162900.csv",
+          4: "e4_mov_dof4_20261027_161832.csv", 5: "e4_mov_dof5_20261027_161927.csv"}
+
+
+def cambios_t(t, x):
+    m = ~np.isnan(x)
+    t, x = t[m], x[m]
+    return t[np.nonzero(np.diff(x) != 0)[0] + 1]
+
+
+def rejilla(t, x):
+    """Periodo base, fracción en múltiplos y mediana de los intervalos entre cambios."""
+    dt = intervalos_cambio(t, x)
+    if len(dt) < 10:
+        return dict(cambios=int(len(dt) + 1 if len(dt) else len(cambios_t(t, x))))
+    T, frac = periodo_base(dt)
+    return dict(cambios=len(dt) + 1, T_ms=1e3 * T, frac_multiplos=frac,
+                mediana_ms=1e3 * float(np.median(dt)))
+
+
+def desfase(t_ref, t_x, T):
+    """Desfase de x respecto a la referencia: al refresco más cercano, si cae a ±T/2."""
+    d = t_x - t_ref[np.argmin(np.abs(t_ref[None, :] - t_x[:, None]), axis=1)]
+    d = d[np.abs(d) <= T / 2]
+    return dict(n=len(d), mediana_ms=1e3 * float(np.median(d)),
+                cuartiles_ms=[1e3 * float(np.percentile(d, 25)), 1e3 * float(np.percentile(d, 75))])
+
+
+def refresco_seis():
+    out = {}
+    cols = ["t"] + [f"{r}_{d}" for r in ("POS", "FORCE", "CURRENT") for d in range(6)]
+    # control: todo quieto y descargado
+    s = leer(EXP4 / "e4_quieto_20261027_161612.csv", cols)
+    out["quieto"] = {d: dict(pos=rejilla(s["t"], s[f"POS_{d}"]), force=rejilla(s["t"], s[f"FORCE_{d}"]))
+                     for d in range(6)}
+    # en movimiento, sin carga, de uno en uno a v = 12
+    mov = {}
+    for d, f in E4_MOV.items():
+        s = leer(EXP4 / f, cols)
+        mov[d] = dict(f_query_hz=1 / float(np.median(np.diff(s["t"]))),
+                      pos=rejilla(s["t"], s[f"POS_{d}"]), current=rejilla(s["t"], s[f"CURRENT_{d}"]),
+                      force=rejilla(s["t"], s[f"FORCE_{d}"]))
+    out["movimiento"] = mov
+    for r in ("pos", "current"):
+        T = [mov[d][r]["T_ms"] for d in mov]
+        fr = [mov[d][r]["frac_multiplos"] for d in mov]
+        out[f"movimiento_{r}_rango"] = dict(T_ms=[min(T), max(T)], frac=[min(fr), max(fr)])
+    # escalonado: cinco actuadores barriendo a la vez; referencia, el pulgar (4)
+    s = leer(EXP4 / "e4_escalonado_20261027_163125.csv", cols)
+    tp = {d: cambios_t(s["t"], s[f"POS_{d}"]) for d in range(5)}
+    T = periodo_base(np.diff(tp[4]))[0]
+    out["escalonado"] = dict(T_ms=1e3 * T, desfase={d: desfase(tp[4], tp[d], T) for d in range(4)})
+    # rotación respecto a la flexión del pulgar (otra tanda, con block1 montado)
+    s = leer(EXP4 / "e4_escalonado_20261027_162016.csv", cols)
+    t4, t5 = cambios_t(s["t"], s["POS_4"]), cambios_t(s["t"], s["POS_5"])
+    out["rotacion_vs_flexion"] = desfase(t4, t5, periodo_base(np.diff(t4))[0])
+    # hold estático cargado: ANGLE_SET fijo, sin regulador
+    carga = []
+    for f in sorted(EXP4.glob("e4_carga_*.csv")):
+        s = leer(f, cols)
+        carga.append(dict(f_g=float(np.nanmedian(s["FORCE_4"])), force=rejilla(s["t"], s["FORCE_4"]),
+                          cambios_pos=len(cambios_t(s["t"], s["POS_4"])),
+                          cambios_current=len(cambios_t(s["t"], s["CURRENT_4"])),
+                          dur_s=float(s["t"][-1] - s["t"][0])))
+    out["carga_estatica"] = carga
+    RES["refresco_seis"] = out
+
+
+# ── 7.4 cero de fuerza contra pose, mano vacía (Exp 5) ────────────────────
+def cero_pose():
+    """Offset publicado al flexionar sin nada que tocar, respecto a la tara abierta.
+
+    Ojo con el pulgar: el barrido manda la rotación a oposición en el primer punto y
+    sólo espera 1.5 s por punto; a v = 40 la rotación tarda más que eso en llegar,
+    así que la curva de flexión del pulgar está confundida con la rotación en marcha
+    y sólo vale como orden de magnitud.
+    """
+    filas = list(csv.DictReader(open(EXP5 / "offset_pose_vacio.csv")))
+    out = {}
+    for d in range(6):
+        r = [x for x in filas if int(x["dof"]) == d]
+        ang = [int(x["angle"]) for x in r]
+        off = [float(x["offset"]) for x in r]
+        out[d] = dict(angle=ang, offset_g=off, primer_paso_g=off[1], rango_g=[min(off), max(off)])
+    RES["cero_pose"] = out
 
 
 # ── 7.2 movimiento libre ──────────────────────────────────────────────────
@@ -561,7 +654,8 @@ def regulador():
 
 
 def main():
-    for paso in (temporizacion, movimiento_libre, sobreimpulso, modo_b, contacto, regulador):
+    for paso in (temporizacion, refresco_seis, movimiento_libre, sobreimpulso, modo_b, contacto, cero_pose,
+                 regulador):
         paso()
         print(f"✔ {paso.__name__}")
     dst = Path(__file__).with_name("resultados.json")
