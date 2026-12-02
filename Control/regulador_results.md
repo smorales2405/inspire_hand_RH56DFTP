@@ -353,6 +353,37 @@ compuerta se reporta **también sin él**, y la conclusión no se mueve:
   ya está, pero nadie ha empujado el objeto para ver si el lazo **re-corrige**,
   que es la otra mitad de lo que un lazo debería dar.
 
+### Las métricas de la hipótesis, sobre la misma tanda
+
+El índice sólo guarda el error de la cola y el pico. La hipótesis pide además
+**tiempo de establecimiento** y **error RMS en el sostenimiento**, y esos salen de
+la bitácora cruda de la misma tanda (`a1_comparar_20260919_191452.csv`), sin
+medir nada nuevo. Definiciones en `a2_hipotesis.py`: banda ±30 g (≈ 0.3 N, el
+error de la hipótesis), establecimiento contado **desde que cada brazo toma el
+control** (el lazo al llegar la aproximación a 150 g; el firmware al recibir el
+ángulo objetivo con `FORCE_SET`), RMS desde 2 s después hasta el final.
+
+| | firmware | lazo PI | meta de la hipótesis |
+|---|---|---|---|
+| Establecimiento (±30 g) | 0.81 s · **sólo 7/10 entran** | **0.74 s** (0.62–0.99) · 10/10 | < 1 s |
+| Error RMS en el sostenimiento | 24.4 g = 0.24 N (12–32 g) | **10.3 g = 0.10 N** (2–19 g) · p = 0.0007 | ≤ 0.3 N |
+| Sobreimpulso (pico − F\*) | +22.5 g (+15…+28) | **+3 g** (−9…+14) → **−87 %** | −70 % |
+
+- Los tres firmware que no entran terminan en 217–220 g: el firmware **se
+  establece rápido, pero en el valor equivocado**.
+- **Desde el contacto el lazo tarda 5.3 s**, no 0.74: la aproximación hasta el
+  60 % de la consigna es una rampa de 2 u cada 0.3 s y se come 4.5 s. Es la
+  política de entrada lenta, no el PI, y es lo primero que habría que acelerar.
+- El brazo firmware de A2 **no es C1**: se pre-posiciona rápido y cierra a
+  `v = 25` con `FORCE_SET`, que es la política híbrida con la regulación
+  delegada al firmware, o sea **C2**. La comparación de A2 es C3 frente a C2.
+- Vale lo mismo que la compuerta: pulgar, block1, `F* = 250 g`, un objeto rígido.
+
+```bash
+.venv/bin/python Control/a2_hipotesis.py Control/data/a1_comparar_20260919_191452.csv \
+    Control/data/a2_intercalado_dof4_F250.csv --dof 4
+```
+
 ---
 
 ## Perturbación para la re-corrección · el soporte como actuador
