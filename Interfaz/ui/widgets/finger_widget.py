@@ -32,6 +32,9 @@ class FingerWidget(QFrame):
         self.name = name
         self.min_deg, self.max_deg = DOF_ANGLE_RANGES[dof_index]
         self._color = _DOF_COLORS[dof_index]
+        self._mode = 'degrees'   # 'degrees' or 'register'
+        self._last_register_val = None
+        self._last_status = None
         self._build_ui()
 
     # ── UI ───────────────────────────────────────────────────────────
@@ -62,11 +65,11 @@ class FingerWidget(QFrame):
         # ── Row 0: target (set) ──────────────────────────────────────
         g.addWidget(self._lbl("Objetivo:"), 0, 1)
 
-        min_lbl = self._lbl(f"{self.min_deg:.1f}°")
-        min_lbl.setFixedWidth(42)
-        min_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        min_lbl.setStyleSheet("color: #9E9E9E; background: transparent;")
-        g.addWidget(min_lbl, 0, 2)
+        self._min_lbl = self._lbl(f"{self.min_deg:.1f}°")
+        self._min_lbl.setFixedWidth(42)
+        self._min_lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self._min_lbl.setStyleSheet("color: #9E9E9E; background: transparent;")
+        g.addWidget(self._min_lbl, 0, 2)
 
         self.slider = QSlider(Qt.Horizontal)
         # Use tenths-of-degree as integer units for sub-degree precision
@@ -75,10 +78,10 @@ class FingerWidget(QFrame):
         self.slider.setMinimumWidth(190)
         g.addWidget(self.slider, 0, 3)
 
-        max_lbl = self._lbl(f"{self.max_deg:.1f}°")
-        max_lbl.setFixedWidth(42)
-        max_lbl.setStyleSheet("color: #9E9E9E; background: transparent;")
-        g.addWidget(max_lbl, 0, 4)
+        self._max_lbl = self._lbl(f"{self.max_deg:.1f}°")
+        self._max_lbl.setFixedWidth(42)
+        self._max_lbl.setStyleSheet("color: #9E9E9E; background: transparent;")
+        g.addWidget(self._max_lbl, 0, 4)
 
         self.spinbox = QDoubleSpinBox()
         self.spinbox.setRange(self.min_deg, self.max_deg)
@@ -122,30 +125,78 @@ class FingerWidget(QFrame):
 
     # ── Slots ────────────────────────────────────────────────────────
 
-    def _on_slider(self, tenths):
-        self.spinbox.blockSignals(True)
-        self.spinbox.setValue(tenths / 10.0)
-        self.spinbox.blockSignals(False)
-        self.angle_changed.emit(
-            self.dof_index,
-            degrees_to_register(tenths / 10.0, self.dof_index)
-        )
+    def _on_slider(self, raw):
+        if self._mode == 'register':
+            reg_val = raw
+            self.spinbox.blockSignals(True)
+            self.spinbox.setValue(reg_val)
+            self.spinbox.blockSignals(False)
+        else:
+            deg = raw / 10.0
+            reg_val = degrees_to_register(deg, self.dof_index)
+            self.spinbox.blockSignals(True)
+            self.spinbox.setValue(deg)
+            self.spinbox.blockSignals(False)
+        self.angle_changed.emit(self.dof_index, reg_val)
 
-    def _on_spinbox(self, deg):
-        self.slider.blockSignals(True)
-        self.slider.setValue(int(deg * 10))
-        self.slider.blockSignals(False)
-        self.angle_changed.emit(
-            self.dof_index,
-            degrees_to_register(deg, self.dof_index)
-        )
+    def _on_spinbox(self, value):
+        if self._mode == 'register':
+            reg_val = int(round(value))
+            self.slider.blockSignals(True)
+            self.slider.setValue(reg_val)
+            self.slider.blockSignals(False)
+        else:
+            reg_val = degrees_to_register(value, self.dof_index)
+            self.slider.blockSignals(True)
+            self.slider.setValue(int(value * 10))
+            self.slider.blockSignals(False)
+        self.angle_changed.emit(self.dof_index, reg_val)
 
     # ── Public API ───────────────────────────────────────────────────
 
+    def set_mode(self, mode: str):
+        """Switch the display/input units: 'degrees' (sexagesimal) or 'register' (0-1000 raw)."""
+        if mode == self._mode:
+            return
+        current_reg = self.get_register_value()
+        self._mode = mode
+
+        self.slider.blockSignals(True)
+        self.spinbox.blockSignals(True)
+        if mode == 'register':
+            self.slider.setRange(0, 1000)
+            self._min_lbl.setText("0")
+            self._max_lbl.setText("1000")
+            self.spinbox.setDecimals(0)
+            self.spinbox.setSuffix("")
+            self.spinbox.setRange(0, 1000)
+            self.slider.setValue(current_reg)
+            self.spinbox.setValue(current_reg)
+        else:
+            self.slider.setRange(int(self.min_deg * 10), int(self.max_deg * 10))
+            self._min_lbl.setText(f"{self.min_deg:.1f}°")
+            self._max_lbl.setText(f"{self.max_deg:.1f}°")
+            self.spinbox.setDecimals(1)
+            self.spinbox.setSuffix(" °")
+            self.spinbox.setRange(self.min_deg, self.max_deg)
+            deg = register_to_degrees(current_reg, self.dof_index)
+            self.slider.setValue(int(deg * 10))
+            self.spinbox.setValue(deg)
+        self.slider.blockSignals(False)
+        self.spinbox.blockSignals(False)
+
+        self._refresh_actual_display()
+
+    def get_register_value(self) -> int:
+        """Current target as a register value (0-1000), regardless of display mode."""
+        if self._mode == 'register':
+            return int(round(self.spinbox.value()))
+        return degrees_to_register(self.spinbox.value(), self.dof_index)
+
     def set_actual_angle(self, register_val: int, status: int = None):
         """Update the 'Real' readout and status indicator."""
-        deg = register_to_degrees(register_val, self.dof_index)
-        self.actual_lbl.setText(f"{deg:.1f} °")
+        self._last_register_val = register_val
+        self._refresh_actual_display()
         if status is not None:
             color, text = _STATUS.get(status, ('#BDBDBD', f'Estado {status}'))
             self.status_dot.setStyleSheet(
@@ -153,12 +204,26 @@ class FingerWidget(QFrame):
             )
             self.status_lbl.setText(text)
 
+    def _refresh_actual_display(self):
+        if self._last_register_val is None:
+            self.actual_lbl.setText("— °" if self._mode == 'degrees' else "—")
+            return
+        if self._mode == 'register':
+            self.actual_lbl.setText(f"{self._last_register_val}")
+        else:
+            deg = register_to_degrees(self._last_register_val, self.dof_index)
+            self.actual_lbl.setText(f"{deg:.1f} °")
+
     def set_register_value(self, reg_val: int):
         """Sync slider and spinbox to a register value without emitting angle_changed."""
-        deg = register_to_degrees(reg_val, self.dof_index)
         self.slider.blockSignals(True)
         self.spinbox.blockSignals(True)
-        self.slider.setValue(int(deg * 10))
-        self.spinbox.setValue(deg)
+        if self._mode == 'register':
+            self.slider.setValue(reg_val)
+            self.spinbox.setValue(reg_val)
+        else:
+            deg = register_to_degrees(reg_val, self.dof_index)
+            self.slider.setValue(int(deg * 10))
+            self.spinbox.setValue(deg)
         self.slider.blockSignals(False)
         self.spinbox.blockSignals(False)

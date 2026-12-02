@@ -119,6 +119,16 @@ class ControlTab(QWidget):
         v.setSpacing(5)
         v.setContentsMargins(8, 10, 8, 8)
 
+        header = QHBoxLayout()
+        header.addWidget(QLabel("Unidades:"))
+        self._units_combo = QComboBox()
+        self._units_combo.addItems(["Grados (°)", "Registro (0-1000)"])
+        self._units_combo.setFixedWidth(160)
+        self._units_combo.currentIndexChanged.connect(self._on_units_changed)
+        header.addWidget(self._units_combo)
+        header.addStretch()
+        v.addLayout(header)
+
         self._finger_widgets: list[FingerWidget] = []
         for i, name in enumerate(DOF_NAMES):
             fw = FingerWidget(i, name)
@@ -148,6 +158,11 @@ class ControlTab(QWidget):
     def _on_mode_changed(self, index):
         self._tcp_w.setVisible(index == 0)
         self._serial_w.setVisible(index == 1)
+
+    def _on_units_changed(self, index):
+        mode = 'degrees' if index == 0 else 'register'
+        for fw in self._finger_widgets:
+            fw.set_mode(mode)
 
     def _toggle_connection(self):
         if self.hand.connected:
