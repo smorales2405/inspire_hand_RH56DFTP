@@ -625,7 +625,7 @@ HTML=f'''<title>Caracterización dinámica RH56DFTP — Resultados iniciales</ti
     <p class="lead"><b>Próximos pasos:</b> la caracterización está completa para el diseño: cinco grados de libertad medidos, el régimen de contacto sostenido cerrado en los dos dedos de la pinza, y el acoplamiento medido en los dos modos de agarre y con objetos blando y rígido. <b>Lo que sigue es implementar el regulador</b> con la especificación que sale de aquí, y en particular sus dos piezas no triviales: el estimador de ganancia en línea y la detección del resbalón por posición. Quedan dos verificaciones acotadas para cuando eso esté en pie: el <b>modo 1 con objeto rígido</b>, que exige el doble de fuerza y pediría un diseño 2×2 para no confundir rigidez con nivel de consigna, y el comportamiento sobre <b>objetos deformables reales</b> —una mandarina se deslizó a 150&nbsp;g por su cáscara encerada—, donde el umbral de agarre depende del objeto y es justo el caso que motiva el trabajo.</p>
   </section>
 
-  <p class="foot">Documento de trabajo — resultados iniciales de tesis. Datos, código y figuras reproducibles en el repositorio: <span class="mono">github.com/smorales2405/inspire_hand_interface</span>. Hardware: Inspire Hand RH56DFTP · comunicación Modbus RTU (RS-485) y Modbus TCP.</p>
+  <p class="foot">Documento de trabajo — resultados iniciales de tesis. Datos, código y figuras reproducibles en el repositorio: <span class="mono">github.com/smorales2405/inspire_hand_RH56DFTP</span>. Hardware: Inspire Hand RH56DFTP · comunicación Modbus RTU (RS-485) y Modbus TCP.</p>
 
 </div>'''
 

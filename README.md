@@ -25,7 +25,7 @@ source .venv/bin/activate
 ## Estructura
 
 ```
-inspire_hand_interface/
+inspire_hand_RH56DFTP/
 ├── requirements.txt · setup.sh          # deps compartidas (PyQt5, pymodbus, pyserial)
 ├── Documentation/                       # manuales del hardware (Inspire)
 ├── Interfaz/                            # GUI PyQt5

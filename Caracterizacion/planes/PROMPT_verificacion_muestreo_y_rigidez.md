@@ -1,7 +1,7 @@
 # Handoff a Claude Code — Verificación por muestreo (demás dedos) + Rigidez vs. geometría
 
 > Pega este documento completo como primer mensaje en Claude Code. Está escrito
-> para el repo `smorales2405/inspire_hand_interface`.
+> para el repo `smorales2405/inspire_hand_RH56DFTP`.
 
 ---
 

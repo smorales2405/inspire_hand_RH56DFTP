@@ -1,6 +1,6 @@
 # Regulador de fuerza de agarre en lazo cerrado · **Plan v3**
 
-> Handoff a Claude Code. Repo `smorales2405/inspire_hand_interface`, Modbus TCP
+> Handoff a Claude Code. Repo `smorales2405/inspire_hand_RH56DFTP`, Modbus TCP
 > `192.168.124.210:6000`, mano derecha.
 >
 > **Esta v3 reemplaza a la v1 y la v2.** El Exp 3 completo (incluido E3.6) invalidó

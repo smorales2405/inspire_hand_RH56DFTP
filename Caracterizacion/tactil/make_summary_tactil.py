@@ -472,7 +472,7 @@ HTML = f'''<title>Caracterización del sensor táctil RH56DFTP — Resultados in
     </div>
   </section>
 
-  <p class="foot">Documento de trabajo — resultados iniciales de tesis (caracterización táctil). Datos, código y este resumen reproducibles en el repositorio: <span class="mono">github.com/smorales2405/inspire_hand_interface</span> (<code>Caracterizacion/tactil/</code>). Hardware: Inspire Hand RH56DFTP · táctil resistivo, 17 zonas.</p>
+  <p class="foot">Documento de trabajo — resultados iniciales de tesis (caracterización táctil). Datos, código y este resumen reproducibles en el repositorio: <span class="mono">github.com/smorales2405/inspire_hand_RH56DFTP</span> (<code>Caracterizacion/tactil/</code>). Hardware: Inspire Hand RH56DFTP · táctil resistivo, 17 zonas.</p>
 
 </div>'''
 

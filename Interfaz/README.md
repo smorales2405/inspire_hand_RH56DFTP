@@ -44,8 +44,8 @@ No se requieren `numpy`, `pyqtgraph` ni ningún middleware DDS.
 
 ```bash
 # 1. Clonar el repositorio
-git clone https://github.com/smorales2405/inspire_hand_interface.git
-cd inspire_hand_interface
+git clone https://github.com/smorales2405/inspire_hand_RH56DFTP.git
+cd inspire_hand_RH56DFTP
 
 # 2. Crear el entorno virtual e instalar dependencias (solo la primera vez)
 ./setup.sh
