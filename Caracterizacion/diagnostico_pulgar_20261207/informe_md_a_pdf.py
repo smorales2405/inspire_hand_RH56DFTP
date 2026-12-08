@@ -93,7 +93,7 @@ def inline(tok, in_table=False):
             out.append(r"\texttt{" + esc_code(c.content) + "}")
         elif t == "image":
             n = imagen(c.attrs["src"])
-            h = "0.30" if in_table else "0.42"
+            h = "0.30" if in_table else "0.60"
             out.append(rf"\includegraphics[width=\linewidth,height={h}\textheight,keepaspectratio]{{{n}}}")
         elif t == "link_open":
             out.append(r"\href{" + c.attrs.get("href", "") + "}{")

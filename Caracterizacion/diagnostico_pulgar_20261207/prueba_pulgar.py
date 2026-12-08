@@ -2,8 +2,10 @@
 
 Un solo cliente Modbus, un solo hilo, lectura/escritura intercaladas, perf_counter.
 Solo escribe:
-  · ANGLE_SET: los dedos 0-3 conservan el valor que ya tenían; solo cambia el
-    DOF del paso, y el otro DOF del pulgar se re-comanda a su último objetivo.
+  · ANGLE_SET: los dedos 0-3 reciben SIEMPRE −1 (no cambiar). NO se reescribe el valor
+    leído: al arrancar, ANGLE_SET puede guardar un objetivo que el dedo no ha ejecutado
+    (mano izquierda: índice con ANGLE_SET 0 y el dedo abierto) y reescribirlo lo cerraría.
+    Solo cambia el DOF del paso; el otro DOF del pulgar se re-comanda a su último objetivo.
   · SPEED_SET / FORCE_SET: solo los DOF 4-5; los dedos conservan su valor. Al
     terminar (o ante cualquier excepción) se restauran los valores originales.
 Abortos (congelan el DOF en su ANGLE_ACT actual y terminan la secuencia):
@@ -79,7 +81,7 @@ try:
     wr(FORCE_SET, orig_force[:4] + [a.force_set, a.force_set])
     for i, (dof, ang) in enumerate(steps):
         target[dof] = ang
-        vec = angle_vec[:4] + [target[4], target[5]]
+        vec = [-1] * 4 + [target[4], target[5]]
         pos0 = rd(POS_ACT)
         ts = time.perf_counter()
         wr(ANGLE_SET, vec)
@@ -96,7 +98,7 @@ try:
             elif abs(frc[dof]) > a.abort_force:
                 aborted = f"|FORCE_ACT({dof})|={abs(frc[dof])} > {a.abort_force}"
             if aborted:
-                hold = angle_vec[:4] + [angl[4], angl[5]]
+                hold = [-1] * 4 + [angl[4], angl[5]]
                 wr(ANGLE_SET, hold)
                 print(f"!! ABORTO en paso {i}: {aborted}; congelado en {hold[4:]}")
                 break
